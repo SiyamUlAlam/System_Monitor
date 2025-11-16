@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>System Monitor</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h1>Real-Time System Monitor</h1>
+    <div class="grid">
+      <div class="card">
+        <h3>CPU</h3>
+        <canvas id="cpuChart"></canvas>
+        <p><span id="cpuVal">0</span>%</p>
+      </div>
+      <div class="card">
+        <h3>RAM</h3>
+        <canvas id="ramChart"></canvas>
+        <p><span id="ramVal">0</span>%</p>
+      </div>
+      <div class="card">
+        <h3>Disk</h3>
+        <canvas id="diskChart"></canvas>
+        <p><span id="diskVal">0</span>%</p>
+      </div>
+      <div class="card">
+        <h3>Network</h3>
+        <p>Sent: <span id="netSent">0</span> KB/s</p>
+        <p>Recv: <span id="netRecv">0</span> KB/s</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const socket = io();
+
+    const charts = {};
+    const colors = {
+      cpu: '#3b82f6', ram: '#10b981', disk: '#f59e0b'
+    };
+
+    ['cpu', 'ram', 'disk'].forEach(metric => {
+      const ctx = document.getElementById(`${metric}Chart`).getContext('2d');
+      charts[metric] = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          datasets: [{
+            data: [0, 100],
+            backgroundColor: [colors[metric], '#1f2937'],
+            borderWidth: 0
+          }]
+        },
+        options: { cutout: '75%', plugins: { legend: { display: false } } }
+      });
+    });
+
+    socket.on('update', (data) => {
+      document.getElementById('cpuVal').textContent = data.cpu;
+      document.getElementById('ramVal').textContent = data.ram;
+      document.getElementById('diskVal').textContent = data.disk;
+      document.getElementById('netSent').textContent = data.net_sent;
+      document.getElementById('netRecv').textContent = data.net_recv;
+
+      ['cpu', 'ram', 'disk'].forEach(m => {
+        charts[m].data.datasets[0].data = [data[m], 100 - data[m]];
+        charts[m].update('quiet');
+      });
+    });
+  </script>
+</body>
+</html>
